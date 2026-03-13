@@ -1,4 +1,4 @@
 buildDir/
-result/
+/result
 .idea/
 cross.ini
