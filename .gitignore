@@ -1,4 +1,5 @@
+.idea/
+*.iml
 buildDir/
 /result
-.idea/
 cross.ini
