@@ -2,9 +2,7 @@
   description = "A very basic flake";
 
   inputs = {
-    nixpkgs = {
-      url = "github:nixos/nixpkgs?ref=nixos-unstable";
-    };
+    nixpkgs.url = "github:nixos/nixpkgs?ref=fe416aaedd397cacb33a610b33d60ff2b431b127";
   };
 
   outputs = { nixpkgs, ... }:
@@ -104,6 +102,7 @@
         x86_64-linux = {
           pkgsCross = {
             x86_64-windows = {
+              inherit msvc-env;
               default = lib.mkDerivation "x86_64" {
                 pname = "hello-msvc";
                 version = "0.1.0";
@@ -121,6 +120,7 @@
               };
             };
             aarch64-windows = {
+              inherit msvc-env;
               default = lib.mkDerivation "aarch64" {
                 pname = "hello-msvc";
                 version = "0.1.0";
@@ -147,6 +147,12 @@
               if targetArch == "x86_64" then "x64"
               else if targetArch == "aarch64" then "arm64"
               else throw "unsupported target architecture ${targetArch}";
+            msvcVersion = "14.50.35717";
+            msvcDir = "${msvc-env}/msvc/VC/Tools/MSVC/${msvcVersion}";
+            sdkVersion = "10.0.26100.0";
+            sdkDir = "${msvc-env}/msvc/Windows Kits/10";
+            sdkInclude = "${sdkDir}/include/${sdkVersion}";
+            sdkLib = "${sdkDir}/lib/${sdkVersion}";
           in
           pkgs.writeText "cross.ini" ''
             [binaries]
@@ -157,11 +163,14 @@
             ar = 'llvm-ar'
             strip = 'llvm-strip'
 
+            [properties]
+            sys_root = '${msvc-env}/msvc'
+
             [built-in options]
-            c_args = ['--target=${targetArch}-windows-msvc', '/vctoolsdir', '${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion', '14.50.35717', '/winsdkdir', '${msvc-env}/msvc/Windows Kits/10', '/winsdkversion', '10.0.26100.0', '/EHs', '-gdwarf']
-            cpp_args = ['--target=${targetArch}-windows-msvc', '/vctoolsdir', '${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion', '14.50.35717', '/winsdkdir', '${msvc-env}/msvc/Windows Kits/10', '/winsdkversion', '10.0.26100.0', '/EHs', '-gdwarf']
-            c_link_args = ['/MACHINE:${targetMachine}', '/vctoolsdir:${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion:14.50.35717', '/winsdkdir:${msvc-env}/msvc/Windows Kits/10', '/winsdkversion:10.0.26100.0']
-            cpp_link_args = ['/MACHINE:${targetMachine}', '/vctoolsdir:${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion:14.50.35717', '/winsdkdir:${msvc-env}/msvc/Windows Kits/10', '/winsdkversion:10.0.26100.0']
+            c_args = ['--target=${targetArch}-windows-msvc', '-imsvc', '${msvcDir}/atlmfc/include', '-imsvc', '${msvcDir}/include', '-imsvc', '${sdkInclude}/shared', '-imsvc', '${sdkInclude}/ucrt', '-imsvc', '${sdkInclude}/um', '-imsvc', '${sdkInclude}/winrt', '-imsvc', '${sdkInclude}/km', '/vctoolsdir', '${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion', '14.50.35717', '/winsdkdir', '${msvc-env}/msvc/Windows Kits/10', '/winsdkversion', '10.0.26100.0', '/EHs', '-gdwarf']
+            cpp_args = ['--target=${targetArch}-windows-msvc', '-imsvc', '${msvcDir}/atlmfc/include', '-imsvc', '${msvcDir}/include', '-imsvc', '${sdkInclude}/shared', '-imsvc', '${sdkInclude}/ucrt', '-imsvc', '${sdkInclude}/um', '-imsvc', '${sdkInclude}/winrt', '-imsvc', '${sdkInclude}/km', '/vctoolsdir', '${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion', '14.50.35717', '/winsdkdir', '${msvc-env}/msvc/Windows Kits/10', '/winsdkversion', '10.0.26100.0', '/EHs', '-gdwarf']
+            c_link_args = ['/MACHINE:${targetMachine}', '/vctoolsdir:${msvcDir}', '/vctoolsversion:${msvcVersion}', '/winsdkdir:${sdkDir}', '/winsdkversion:${sdkVersion}', '/LIBPATH:${sdkLib}/ucrt/${targetMachine}', '/LIBPATH:${sdkLib}/um/${targetMachine}', '/LIBPATH:${msvcDir}/lib/${targetMachine}']
+            cpp_link_args = ['/MACHINE:${targetMachine}', '/vctoolsdir:${msvcDir}', '/vctoolsversion:${msvcVersion}', '/winsdkdir:${sdkDir}', '/winsdkversion:${sdkVersion}', '/LIBPATH:${sdkLib}/ucrt/${targetMachine}', '/LIBPATH:${sdkLib}/um/${targetMachine}', '/LIBPATH:${msvcDir}/lib/${targetMachine}']
 
             [host_machine]
             system = 'windows'
@@ -174,8 +183,8 @@
             cross-file = writeCrossFile msvc-env targetArch;
           in
           ''
-            CROSS_FILE=${cross-file}
             BIN=${msvc-env}/msvc/bin/x64 . ${msvc-env}/msvcenv-native.sh
+            CROSS_FILE=${cross-file}
             ${script}
           '';
         mkDerivation = targetArch: config:
@@ -185,7 +194,7 @@
           pkgs.stdenvNoCC.mkDerivation
             ({
               nativeBuildInputs = with pkgs; [
-                llvmPackages_latest.clang-unwrapped
+                llvmPackages_latest.clang
                 llvmPackages_latest.clang-tools
                 llvmPackages_latest.lld
                 llvmPackages_latest.bintools
