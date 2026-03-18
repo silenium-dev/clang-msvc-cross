@@ -1,5 +1,5 @@
 {
-  description = "A very basic flake";
+  description = "LLVM MSVC build environment";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=fe416aaedd397cacb33a610b33d60ff2b431b127";
@@ -17,7 +17,7 @@
       msvc-dl-cache = pkgs.stdenvNoCC.mkDerivation
         {
           pname = "msvc-dl-cache";
-          version = "18.0";
+          version = "18.4.1";
 
           src = pkgs.fetchgit {
             name = "msvc-wine";
@@ -51,7 +51,7 @@
 
       msvc-env = pkgs.stdenvNoCC.mkDerivation {
         pname = "msvc-env";
-        version = "18";
+        version = "18.4.1";
 
         src = pkgs.fetchgit {
           name = "msvc-wine";
