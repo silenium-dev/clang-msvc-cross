@@ -35,19 +35,18 @@
 
           buildPhase = ''
             mkdir -p ./msvc-cache
-            python3 ./vsdownload.py --accept-license --msvc-version 18.0 --sdk-version 10.0.26100 --only-download --save-manifest --cache ./msvc-cache
+            python3 ./vsdownload.py --msvc-version 18.0 --sdk-version 10.0.26100 --accept-license --only-download --manifest "${./18.4.1.manifest}" --cache ./msvc-cache
           '';
 
           installPhase = ''
             cp -a ./msvc-cache $out
-            cp ./18.4.0.manifest $out/18.4.0.manifest
             echo "$out"
             ls -lA $out
           '';
 
           outputHashAlgo = "sha256";
           outputHashMode = "recursive";
-          outputHash = "sha256-jjSqhG/w26/NSBKV+XpQUP0uN/cGbBQmLfp67DQvPQA=";
+          outputHash = "sha256-DWzeLHhWnI/qv3RevS5veZFQ4+ND+TAy/1j6fxhMB9w=";
         };
 
       msvc-env = pkgs.stdenvNoCC.mkDerivation {
@@ -80,7 +79,7 @@
 
         buildPhase = ''
           mkdir -p ./msvc-out
-          python3 ./vsdownload.py --accept-license --msvc-version 18.0 --sdk-version 10.0.26100 --cache ${msvc-dl-cache} --manifest ${msvc-dl-cache}/18.4.0.manifest --dest ./msvc-out
+          python3 ./vsdownload.py --accept-license --msvc-version 18.0 --sdk-version 10.0.26100 --cache ${msvc-dl-cache} --manifest ${./18.4.1.manifest} --dest ./msvc-out
         '';
 
         installPhase = ''
