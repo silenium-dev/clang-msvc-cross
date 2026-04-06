@@ -187,9 +187,9 @@
               pkgs.writeText "cross.ini" ''
                 [binaries]
                 c = 'clang-cl'
-                c_ld = 'lld-link'
+                c_ld = 'lld'
                 cpp = 'clang-cl'
-                cpp_ld = 'lld-link'
+                cpp_ld = 'lld'
                 ar = 'llvm-ar'
                 strip = 'llvm-strip'
                 windres = 'llvm-rc'
