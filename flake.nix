@@ -192,6 +192,7 @@
                 cpp_ld = 'lld-link'
                 ar = 'llvm-ar'
                 strip = 'llvm-strip'
+                windres = 'llvm-rc'
 
                 [properties]
                 sys_root = '${msvc-env}/msvc'
