@@ -202,14 +202,14 @@
                 msvc-env
               ] ++ (config.nativeBuildInputs or [ ]);
 
-              unpackPhase = inBuildEnv msvc-env targetArch (config.unpackPhase or "");
-              patchPhase = inBuildEnv msvc-env targetArch (config.patchPhase or "");
-              configurePhase = inBuildEnv msvc-env targetArch (config.configurePhase or "");
-              buildPhase = inBuildEnv msvc-env targetArch (config.buildPhase or "");
-              checkPhase = inBuildEnv msvc-env targetArch (config.checkPhase or "");
-              installPhase = inBuildEnv msvc-env targetArch (config.installPhase or "");
-              fixupPhase = inBuildEnv msvc-env targetArch (config.fixupPhase or "");
-              installCheckPhase = inBuildEnv msvc-env targetArch (config.installCheckPhase or "");
+              unpackPhase = if (config.unpackPhase != null) then inBuildEnv msvc-env targetArch (config.unpackPhase) else null;
+              patchPhase = if (config.patchPhase != null) then inBuildEnv msvc-env targetArch (config.patchPhase) else null;
+              configurePhase = if (config.configurePhase != null) then inBuildEnv msvc-env targetArch (config.configurePhase) else null;
+              buildPhase = if (config.buildPhase != null) then inBuildEnv msvc-env targetArch (config.buildPhase) else null;
+              checkPhase = if (config.checkPhase != null) then inBuildEnv msvc-env targetArch (config.checkPhase) else null;
+              installPhase = if (config.installPhase != null) then inBuildEnv msvc-env targetArch (config.installPhase) else null;
+              fixupPhase = if (config.fixupPhase != null) then inBuildEnv msvc-env targetArch (config.fixupPhase) else null;
+              installCheckPhase = if (config.installCheckPhase != null) then inBuildEnv msvc-env targetArch (config.installCheckPhase) else null;
             } // sanitizedConfig);
       };
     };
