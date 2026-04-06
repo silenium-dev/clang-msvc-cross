@@ -202,14 +202,14 @@
                 msvc-env
               ] ++ (config.nativeBuildInputs or [ ]);
 
-              unpackPhase = if (config.unpackPhase != null) then inBuildEnv msvc-env targetArch (config.unpackPhase) else null;
-              patchPhase = if (config.patchPhase != null) then inBuildEnv msvc-env targetArch (config.patchPhase) else null;
-              configurePhase = if (config.configurePhase != null) then inBuildEnv msvc-env targetArch (config.configurePhase) else null;
-              buildPhase = if (config.buildPhase != null) then inBuildEnv msvc-env targetArch (config.buildPhase) else null;
-              checkPhase = if (config.checkPhase != null) then inBuildEnv msvc-env targetArch (config.checkPhase) else null;
-              installPhase = if (config.installPhase != null) then inBuildEnv msvc-env targetArch (config.installPhase) else null;
-              fixupPhase = if (config.fixupPhase != null) then inBuildEnv msvc-env targetArch (config.fixupPhase) else null;
-              installCheckPhase = if (config.installCheckPhase != null) then inBuildEnv msvc-env targetArch (config.installCheckPhase) else null;
+              unpackPhase = if (builtins.hasAttr config "unpackPhase" != null) then inBuildEnv msvc-env targetArch (config.unpackPhase) else null;
+              patchPhase = if (builtins.hasAttr config "patchPhase" != null) then inBuildEnv msvc-env targetArch (config.patchPhase) else null;
+              configurePhase = if (builtins.hasAttr config "configurePhase" != null) then inBuildEnv msvc-env targetArch (config.configurePhase) else null;
+              buildPhase = if (builtins.hasAttr config "buildPhase" != null) then inBuildEnv msvc-env targetArch (config.buildPhase) else null;
+              checkPhase = if (builtins.hasAttr config "checkPhase" != null) then inBuildEnv msvc-env targetArch (config.checkPhase) else null;
+              installPhase = if (builtins.hasAttr config "installPhase" != null) then inBuildEnv msvc-env targetArch (config.installPhase) else null;
+              fixupPhase = if (builtins.hasAttr config "fixupPhase" != null) then inBuildEnv msvc-env targetArch (config.fixupPhase) else null;
+              installCheckPhase = if (builtins.hasAttr config "installCheckPhase" != null) then inBuildEnv msvc-env targetArch (config.installCheckPhase) else null;
             } // sanitizedConfig);
       };
     };
