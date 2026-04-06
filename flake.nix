@@ -139,9 +139,9 @@
           };
         };
       };
-      lib = rec {
-        writeCrossFile = msvc-env: targetArch:
-          let
+      lib =
+        let
+          withMsvcAttrs = targetArch: fn: fn rec {
             targetMachine =
               if targetArch == "x86_64" then "x64"
               else if targetArch == "aarch64" then "arm64"
@@ -152,65 +152,122 @@
             sdkDir = "${msvc-env}/msvc/Windows Kits/10";
             sdkInclude = "${sdkDir}/include/${sdkVersion}";
             sdkLib = "${sdkDir}/lib/${sdkVersion}";
-          in
-          pkgs.writeText "cross.ini" ''
-            [binaries]
-            c = 'clang-cl'
-            c_ld = 'lld-link'
-            cpp = 'clang-cl'
-            cpp_ld = 'lld-link'
-            ar = 'llvm-ar'
-            strip = 'llvm-strip'
+            cFlags = [
+              "--target=${targetArch}-windows-msvc"
+              "-imsvc'${msvcDir}/atlmfc/include'"
+              "-imsvc'${msvcDir}/include'"
+              "-imsvc'${sdkInclude}/shared'"
+              "-imsvc'${sdkInclude}/ucrt'"
+              "-imsvc'${sdkInclude}/um'"
+              "-imsvc'${sdkInclude}/winrt'"
+              "-imsvc'${sdkInclude}/km'"
+              "/vctoolsdir '${msvcDir}'"
+              "/vctoolsversion '${msvcVersion}'"
+              "/winsdkdir '${sdkDir}'"
+              "/winsdkversion '${sdkVersion}'"
+              "/EHs"
+              "-gdwarf"
+            ];
+            ldFlags = [
+              "/MACHINE:${targetMachine}"
+              "/vctoolsdir:${msvcDir}"
+              "/vctoolsversion:${msvcVersion}"
+              "/winsdkdir:${sdkDir}"
+              "/winsdkversion:${sdkVersion}"
+              "/LIBPATH:${sdkLib}/ucrt/${targetMachine}"
+              "/LIBPATH:${sdkLib}/um/${targetMachine}"
+              "/LIBPATH:${msvcDir}/lib/${targetMachine}"
+            ];
+          };
+        in
+        rec {
+          writeCrossFile = msvc-env: targetArch:
+            withMsvcAttrs targetArch (
+              { cFlags, ldFlags, ... }:
+              pkgs.writeText "cross.ini" ''
+                [binaries]
+                c = 'clang-cl'
+                c_ld = 'lld-link'
+                cpp = 'clang-cl'
+                cpp_ld = 'lld-link'
+                ar = 'llvm-ar'
+                strip = 'llvm-strip'
 
-            [properties]
-            sys_root = '${msvc-env}/msvc'
+                [properties]
+                sys_root = '${msvc-env}/msvc'
 
-            [built-in options]
-            c_args = ['--target=${targetArch}-windows-msvc', '-imsvc', '${msvcDir}/atlmfc/include', '-imsvc', '${msvcDir}/include', '-imsvc', '${sdkInclude}/shared', '-imsvc', '${sdkInclude}/ucrt', '-imsvc', '${sdkInclude}/um', '-imsvc', '${sdkInclude}/winrt', '-imsvc', '${sdkInclude}/km', '/vctoolsdir', '${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion', '14.50.35717', '/winsdkdir', '${msvc-env}/msvc/Windows Kits/10', '/winsdkversion', '10.0.26100.0', '/EHs', '-gdwarf']
-            cpp_args = ['--target=${targetArch}-windows-msvc', '-imsvc', '${msvcDir}/atlmfc/include', '-imsvc', '${msvcDir}/include', '-imsvc', '${sdkInclude}/shared', '-imsvc', '${sdkInclude}/ucrt', '-imsvc', '${sdkInclude}/um', '-imsvc', '${sdkInclude}/winrt', '-imsvc', '${sdkInclude}/km', '/vctoolsdir', '${msvc-env}/msvc/VC/Tools/MSVC/14.50.35717', '/vctoolsversion', '14.50.35717', '/winsdkdir', '${msvc-env}/msvc/Windows Kits/10', '/winsdkversion', '10.0.26100.0', '/EHs', '-gdwarf']
-            c_link_args = ['/MACHINE:${targetMachine}', '/vctoolsdir:${msvcDir}', '/vctoolsversion:${msvcVersion}', '/winsdkdir:${sdkDir}', '/winsdkversion:${sdkVersion}', '/LIBPATH:${sdkLib}/ucrt/${targetMachine}', '/LIBPATH:${sdkLib}/um/${targetMachine}', '/LIBPATH:${msvcDir}/lib/${targetMachine}']
-            cpp_link_args = ['/MACHINE:${targetMachine}', '/vctoolsdir:${msvcDir}', '/vctoolsversion:${msvcVersion}', '/winsdkdir:${sdkDir}', '/winsdkversion:${sdkVersion}', '/LIBPATH:${sdkLib}/ucrt/${targetMachine}', '/LIBPATH:${sdkLib}/um/${targetMachine}', '/LIBPATH:${msvcDir}/lib/${targetMachine}']
+                [built-in options]
+                c_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
+                cpp_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
+                c_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
+                cpp_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
 
-            [host_machine]
-            system = 'windows'
-            cpu_family = '${targetArch}'
-            cpu = '${targetArch}'
-            endian = 'little'
-          '';
-        inBuildEnv = msvc-env: targetArch: script:
-          let
-            cross-file = writeCrossFile msvc-env targetArch;
-          in
-          ''
-            BIN=${msvc-env}/msvc/bin/x64 . ${msvc-env}/msvcenv-native.sh
-            CROSS_FILE=${cross-file}
-            ${script}
-          '';
-        mkDerivation = targetArch: config:
-          let
-            sanitizedConfig = removeAttrs config [ "nativeBuildInputs" "unpackPhase" "patchPhase" "configurePhase" "buildPhase" "checkPhase" "installPhase" "fixupPhase" "installCheckPhase" ];
-          in
-          pkgs.stdenvNoCC.mkDerivation
-            ({
-              nativeBuildInputs = with pkgs; [
-                llvmPackages_latest.clang
-                llvmPackages_latest.clang-tools
-                llvmPackages_latest.lld
-                llvmPackages_latest.bintools
-                meson
-                ninja
-                msvc-env
-              ] ++ (config.nativeBuildInputs or [ ]);
+                [host_machine]
+                system = 'windows'
+                cpu_family = '${targetArch}'
+                cpu = '${targetArch}'
+                endian = 'little'
+              ''
+            );
+          writeCMakeToolchain = msvc-env: targetArch:
+            withMsvcAttrs targetArch (
+              { cFlags, ldFlags, ... }:
+              pkgs.writeText "msvc-toolchain.cmake" ''
+                set(CMAKE_SYSTEM_NAME Windows)
+                set(CMAKE_SYSTEM_PROCESSOR ${targetArch})
 
-              unpackPhase = if (builtins.hasAttr "unpackPhase" config) then inBuildEnv msvc-env targetArch (config.unpackPhase) else null;
-              patchPhase = if (builtins.hasAttr "patchPhase" config) then inBuildEnv msvc-env targetArch (config.patchPhase) else null;
-              configurePhase = if (builtins.hasAttr "configurePhase" config) then inBuildEnv msvc-env targetArch (config.configurePhase) else null;
-              buildPhase = if (builtins.hasAttr "buildPhase" config) then inBuildEnv msvc-env targetArch (config.buildPhase) else null;
-              checkPhase = if (builtins.hasAttr "checkPhase" config) then inBuildEnv msvc-env targetArch (config.checkPhase) else null;
-              installPhase = if (builtins.hasAttr "installPhase" config) then inBuildEnv msvc-env targetArch (config.installPhase) else null;
-              fixupPhase = if (builtins.hasAttr "fixupPhase" config) then inBuildEnv msvc-env targetArch (config.fixupPhase) else null;
-              installCheckPhase = if (builtins.hasAttr "installCheckPhase" config) then inBuildEnv msvc-env targetArch (config.installCheckPhase) else null;
-            } // sanitizedConfig);
-      };
+                set(CMAKE_C_COMPILER clang-cl)
+                set(CMAKE_CXX_COMPILER clang-cl)
+                set(CMAKE_LINKER lld-link)
+                set(CMAKE_RC_COMPILER llvm-rc)
+
+                set(CMAKE_SYSROOT "${msvc-env}/msvc")
+
+                add_compile_options("SHELL:${pkgs.lib.strings.join "\" \"SHELL:" cFlags}")
+                add_link_options("${pkgs.lib.strings.join "\" \"" ldFlags}")
+
+                set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+              ''
+            );
+          inBuildEnv = msvc-env: targetArch: script:
+            withMsvcAttrs targetArch (
+              { cFlags, ldFlags, ... }:
+              let
+                cross-file = writeCrossFile msvc-env targetArch;
+                cmake-toolchain = writeCMakeToolchain msvc-env targetArch;
+              in
+              ''
+                BIN=${msvc-env}/msvc/bin/x64 . ${msvc-env}/msvcenv-native.sh
+                export MESON_CROSS_FILE="${cross-file}"
+                export CMAKE_TOOLCHAIN_FILE="${cmake-toolchain}"
+                ${script}
+              ''
+            );
+          mkDerivation = targetArch: config:
+            let
+              sanitizedConfig = removeAttrs config [ "nativeBuildInputs" "unpackPhase" "patchPhase" "configurePhase" "buildPhase" "checkPhase" "installPhase" "fixupPhase" "installCheckPhase" ];
+            in
+            pkgs.stdenvNoCC.mkDerivation
+              ({
+                nativeBuildInputs = with pkgs; [
+                  llvmPackages_latest.clang-unwrapped
+                  llvmPackages_latest.clang-tools
+                  llvmPackages_latest.lld
+                  llvmPackages_latest.bintools
+                  meson
+                  ninja
+                  msvc-env
+                ] ++ (config.nativeBuildInputs or [ ]);
+
+                unpackPhase = if (builtins.hasAttr "unpackPhase" config) then inBuildEnv msvc-env targetArch (config.unpackPhase) else null;
+                patchPhase = if (builtins.hasAttr "patchPhase" config) then inBuildEnv msvc-env targetArch (config.patchPhase) else null;
+                configurePhase = if (builtins.hasAttr "configurePhase" config) then inBuildEnv msvc-env targetArch (config.configurePhase) else null;
+                buildPhase = if (builtins.hasAttr "buildPhase" config) then inBuildEnv msvc-env targetArch (config.buildPhase) else null;
+                checkPhase = if (builtins.hasAttr "checkPhase" config) then inBuildEnv msvc-env targetArch (config.checkPhase) else null;
+                installPhase = if (builtins.hasAttr "installPhase" config) then inBuildEnv msvc-env targetArch (config.installPhase) else null;
+                fixupPhase = if (builtins.hasAttr "fixupPhase" config) then inBuildEnv msvc-env targetArch (config.fixupPhase) else null;
+                installCheckPhase = if (builtins.hasAttr "installCheckPhase" config) then inBuildEnv msvc-env targetArch (config.installCheckPhase) else null;
+              } // sanitizedConfig);
+        };
     };
 }
