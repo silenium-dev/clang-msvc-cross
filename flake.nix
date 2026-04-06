@@ -238,7 +238,7 @@
               in
               ''
                 BIN=${msvc-env}/msvc/bin/x64 . ${msvc-env}/msvcenv-native.sh
-                export MESON_CROSS_FILE="${cross-file}"
+                export CROSS_FILE="${cross-file}"
                 export CMAKE_TOOLCHAIN_FILE="${cmake-toolchain}"
                 ${script}
               ''
