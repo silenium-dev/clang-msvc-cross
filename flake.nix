@@ -200,8 +200,8 @@
                 [built-in options]
                 c_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
                 cpp_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
-                c_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
-                cpp_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
+                c_link_args = ['/clang:-fuse-ld=lld', '${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
+                cpp_link_args = ['/clang:-fuse-ld=lld', '${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
 
                 [host_machine]
                 system = 'windows'
