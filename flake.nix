@@ -198,8 +198,8 @@
                 sys_root = '${msvc-env}/msvc'
 
                 [built-in options]
-                c_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
-                cpp_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
+                c_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}', '/clang:-fuse-ld=lld']
+                cpp_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}', '/clang:-fuse-ld=lld']
                 c_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
                 cpp_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
 
