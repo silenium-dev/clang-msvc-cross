@@ -188,7 +188,7 @@
           '';
         mkDerivation = targetArch: config:
           let
-            sanitizedConfig = removeAttrs config [ "nativeBuildInputs" "configurePhase" ];
+            sanitizedConfig = removeAttrs config [ "nativeBuildInputs" "unpackPhase" "patchPhase" "configurePhase" "buildPhase" "checkPhase" "installPhase" "fixupPhase" "installCheckPhase" ];
           in
           pkgs.stdenvNoCC.mkDerivation
             ({
@@ -201,7 +201,15 @@
                 ninja
                 msvc-env
               ] ++ (config.nativeBuildInputs or [ ]);
-              configurePhase = inBuildEnv msvc-env targetArch config.configurePhase;
+
+              unpackPhase = inBuildEnv msvc-env targetArch (config.unpackPhase or "");
+              patchPhase = inBuildEnv msvc-env targetArch (config.patchPhase or "");
+              configurePhase = inBuildEnv msvc-env targetArch (config.configurePhase or "");
+              buildPhase = inBuildEnv msvc-env targetArch (config.buildPhase or "");
+              checkPhase = inBuildEnv msvc-env targetArch (config.checkPhase or "");
+              installPhase = inBuildEnv msvc-env targetArch (config.installPhase or "");
+              fixupPhase = inBuildEnv msvc-env targetArch (config.fixupPhase or "");
+              installCheckPhase = inBuildEnv msvc-env targetArch (config.installCheckPhase or "");
             } // sanitizedConfig);
       };
     };
