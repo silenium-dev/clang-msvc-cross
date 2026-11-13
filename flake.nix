@@ -2,7 +2,7 @@
   description = "LLVM MSVC build environment";
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs?ref=fe416aaedd397cacb33a610b33d60ff2b431b127";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
   outputs = { nixpkgs, ... }:
@@ -14,18 +14,19 @@
           allowUnfree = true;
         };
       };
+      msvc-wine = pkgs.fetchgit {
+        name = "msvc-wine";
+        url = "https://github.com/mstorsjo/msvc-wine.git";
+        rev = "5dd115047b7ddcbb53cbc8b5b14163a20f4334fe";
+        hash = "sha256-7EHHCZcFKJL5GVRBwxdcbbY2LRKY6jyheFwzc5NZtjQ=";
+        deepClone = false;
+      };
       msvc-dl-cache = pkgs.stdenvNoCC.mkDerivation
         {
           pname = "msvc-dl-cache";
-          version = "18.4.1";
+          version = "18.12.0";
 
-          src = pkgs.fetchgit {
-            name = "msvc-wine";
-            url = "https://github.com/mstorsjo/msvc-wine.git";
-            rev = "78a2885525c73d693db5377a51de9b59df390bac";
-            hash = "sha256-L/6CuNxyRrD3dyr7A9ZZPkUXrv9imDjP39pBdsNO7OM=";
-            deepClone = false;
-          };
+          src = msvc-wine;
 
           nativeBuildInputs = with pkgs; [
             python3
@@ -35,7 +36,7 @@
 
           buildPhase = ''
             mkdir -p ./msvc-cache
-            python3 ./vsdownload.py --msvc-version 18.0 --sdk-version 10.0.26100 --accept-license --only-download --manifest "${./18.4.1.manifest}" --cache ./msvc-cache
+            python3 ./vsdownload.py --msvc-version 14.52 --sdk-version 10.0.28000 --accept-license --only-download --manifest "${./18.12.0.manifest}" --cache ./msvc-cache
           '';
 
           installPhase = ''
@@ -46,20 +47,14 @@
 
           outputHashAlgo = "sha256";
           outputHashMode = "recursive";
-          outputHash = "sha256-DWzeLHhWnI/qv3RevS5veZFQ4+ND+TAy/1j6fxhMB9w=";
+          outputHash = "sha256-NgdCAYtHSV2zAtLq1gkfwRK+c6krmJvssFOs3SSJgrE=";
         };
 
       msvc-env = pkgs.stdenvNoCC.mkDerivation {
         pname = "msvc-env";
-        version = "18.4.1";
+        version = "18.12.0";
 
-        src = pkgs.fetchgit {
-          name = "msvc-wine";
-          url = "https://github.com/mstorsjo/msvc-wine.git";
-          rev = "78a2885525c73d693db5377a51de9b59df390bac";
-          hash = "sha256-L/6CuNxyRrD3dyr7A9ZZPkUXrv9imDjP39pBdsNO7OM=";
-          deepClone = false;
-        };
+        src = msvc-wine;
 
         postUnpack = ''
           patchShebangs .
@@ -79,7 +74,7 @@
 
         buildPhase = ''
           mkdir -p ./msvc-out
-          python3 ./vsdownload.py --accept-license --msvc-version 18.0 --sdk-version 10.0.26100 --cache ${msvc-dl-cache} --manifest ${./18.4.1.manifest} --dest ./msvc-out
+          python3 ./vsdownload.py --accept-license --msvc-version 14.52 --sdk-version 10.0.28000 --cache ${msvc-dl-cache} --manifest ${./18.12.0.manifest} --dest ./msvc-out
         '';
 
         installPhase = ''
@@ -146,9 +141,9 @@
               if targetArch == "x86_64" then "x64"
               else if targetArch == "aarch64" then "arm64"
               else throw "unsupported target architecture ${targetArch}";
-            msvcVersion = "14.50.35717";
+            msvcVersion = "14.52.37025";
             msvcDir = "${msvc-env}/msvc/VC/Tools/MSVC/${msvcVersion}";
-            sdkVersion = "10.0.26100.0";
+            sdkVersion = "10.0.28000.0";
             sdkDir = "${msvc-env}/msvc/Windows Kits/10";
             sdkInclude = "${sdkDir}/include/${sdkVersion}";
             sdkLib = "${sdkDir}/lib/${sdkVersion}";
@@ -200,8 +195,8 @@
                 [built-in options]
                 c_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
                 cpp_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") cFlags)}']
-                c_link_args = ['/clang:-fuse-ld=lld', '${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
-                cpp_link_args = ['/clang:-fuse-ld=lld', '${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
+                c_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
+                cpp_link_args = ['${pkgs.lib.strings.join "', '" (map (pkgs.lib.replaceString "'" "") ldFlags)}']
 
                 [host_machine]
                 system = 'windows'
