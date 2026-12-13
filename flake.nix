@@ -24,7 +24,7 @@
       msvc-dl-cache = pkgs.stdenvNoCC.mkDerivation
         {
           pname = "msvc-dl-cache";
-          version = "18.12.0";
+          version = "18.13.0";
 
           src = msvc-wine;
 
@@ -36,7 +36,7 @@
 
           buildPhase = ''
             mkdir -p ./msvc-cache
-            python3 ./vsdownload.py --msvc-version 14.52 --sdk-version 10.0.28000 --accept-license --only-download --manifest "${./18.12.0.manifest}" --cache ./msvc-cache
+            python3 ./vsdownload.py --msvc-version 14.52 --sdk-version 10.0.28000 --accept-license --only-download --manifest "${./18.13.0.manifest}" --cache ./msvc-cache
           '';
 
           installPhase = ''
@@ -47,12 +47,12 @@
 
           outputHashAlgo = "sha256";
           outputHashMode = "recursive";
-          outputHash = "sha256-NgdCAYtHSV2zAtLq1gkfwRK+c6krmJvssFOs3SSJgrE=";
+          outputHash = "sha256-A7ruy8mXxiF4nbRy5m2yftHppgrW/BjSaE+zhgd+OcQ=";
         };
 
       msvc-env = pkgs.stdenvNoCC.mkDerivation {
         pname = "msvc-env";
-        version = "18.12.0";
+        version = "18.13.0";
 
         src = msvc-wine;
 
@@ -74,7 +74,7 @@
 
         buildPhase = ''
           mkdir -p ./msvc-out
-          python3 ./vsdownload.py --accept-license --msvc-version 14.52 --sdk-version 10.0.28000 --cache ${msvc-dl-cache} --manifest ${./18.12.0.manifest} --dest ./msvc-out
+          python3 ./vsdownload.py --accept-license --msvc-version 14.52 --sdk-version 10.0.28000 --cache ${msvc-dl-cache} --manifest ${./18.13.0.manifest} --dest ./msvc-out
         '';
 
         installPhase = ''

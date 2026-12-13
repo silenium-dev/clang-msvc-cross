@@ -7,6 +7,6 @@ https://learn.microsoft.com/en-us/cpp/overview/compiler-versions?view=msvc-180#v
 find latest windows sdk version from here:
 https://learn.microsoft.com/en-us/windows/apps/windows-sdk/downloads
 
-run build once to find versions of msvc dir (result/msvc/Tools/MSVC/<version>) and
+run build once to find versions of msvc dir (result/msvc/vc/Tools/MSVC/<version>) and
 windows sdk dir (result/msvc/Windows Kits/10/Lib/<version>)
 Update derivation versions and vars `msvcVersion` and `sdkVersion` in nix derivation (around line 145 in [flake.nix](flake.nix))
